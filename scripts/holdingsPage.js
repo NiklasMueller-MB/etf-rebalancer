@@ -1,6 +1,6 @@
 import { getActivePortfolio, updateActivePortfolio } from './state.js';
 import { byId, setHTML, escHtml } from './dom.js';
-import { validateAndParseNumber, showInputError, hideInputError } from './validation.js';
+import { validateAndParseNumber, parseSum, showInputError, hideInputError } from './validation.js';
 import { fetchAllPrices } from './pricingService.js';
 
 function showFetchPricesWarning() {
@@ -140,8 +140,9 @@ function renderHoldingsTable() {
       <td><span style="font-weight:500">${escHtml(e.name)}</span><br><span class="cat">${escHtml(e.cat || '')}</span></td>
       <td class="hs mono">${escHtml(e.ticker) || '—'}</td>
       <td class="hs"><span class="badge ${badgeClass}">${typeLabel}</span></td>
-      <td><input type="number" class="ism" min="0" step="any" style="width:110px" value="${held}" data-field="held"></td>
+      <td><input type="text" class="ism" style="width:110px" value="${held}" data-field="held" autocomplete="off"></td>
       <td><input type="number" class="ism price-input${e.rf && !e.ticker ? ' readonly' : ''}" min="0" step="0.01" style="width:100px" value="${manualPrice}" placeholder="0.00" data-field="price" ${e.rf && !e.ticker ? 'readonly' : ''}></td>
+      <td><input type="text" style="min-width:140px" value="${escHtml(state.notes?.[e.id])}" data-field="note" aria-label="Note for ${escHtml(e.name)}"></td>
     </tr>`;
   }).join('');
   setHTML('hb', rows);
@@ -187,20 +188,30 @@ export function initHoldingsPage() {
       const id = Number(tr.dataset.id);
       if (isNaN(id)) return;
       
-      // Validate the holdings input
-      const validation = validateAndParseNumber(target.value, { min: 0 });
-      
-      if (!validation.isValid) {
-        showInputError(target, validation.error, validation.suggestedValue);
+      const value = parseSum(target.value);
+      if (value === null) {
+        showInputError(target, 'Enter a number or a sum like 1200+800');
         return;
       }
-      
+
       hideInputError(target);
-      
-      const value = parseFloat(target.value) || 0;
+      target.value = value;
       updateActivePortfolio(prev => {
         const h = { ...prev.h, [id]: value };
         return { ...prev, h };
+      });
+    } else if (target.dataset.field === 'note') {
+      const id = Number(target.closest('tr')?.dataset.id);
+      if (isNaN(id)) return;
+      const text = target.value.trim();
+      updateActivePortfolio(prev => {
+        const notes = { ...prev.notes };
+        if (text) {
+          notes[id] = text;
+        } else {
+          delete notes[id];
+        }
+        return { ...prev, notes };
       });
     } else if (target.dataset.field === 'price') {
       const tr = target.closest('tr');

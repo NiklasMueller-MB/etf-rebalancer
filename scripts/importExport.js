@@ -29,7 +29,8 @@ export function exportPortfolioData() {
         isCrypto: etf.cr,
         isRiskFree: etf.rf
       })),
-      holdings: portfolio.h || {}
+      holdings: portfolio.h || {},
+      notes: portfolio.notes || {}
     })),
     activePortfolioId: state.activePortfolioId,
     priceCache: exportPriceCache()
@@ -85,7 +86,8 @@ export function importPortfolioData(file) {
               cat: etf.category,
               tgt: etf.targetPercentage
             })),
-            h: portfolio.holdings || {}
+            h: portfolio.holdings || {},
+            notes: portfolio.notes || {}
           })),
           activePortfolioId: importData.activePortfolioId || importData.portfolios[0]?.id
         };

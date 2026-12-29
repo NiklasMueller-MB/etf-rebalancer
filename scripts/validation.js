@@ -35,6 +35,16 @@ export function validateNumberFormat(input) {
   };
 }
 
+// Sum of non-negative terms joined by "+" ("." or "," as decimal separator).
+// Empty input is 0, anything else invalid is null.
+export function parseSum(input) {
+  if (!input.trim()) return 0;
+  const terms = input.split('+').map(t => t.trim());
+  if (!terms.every(t => /^(\d+([.,]\d*)?|[.,]\d+)$/.test(t))) return null;
+  const sum = terms.reduce((total, t) => total + Number(t.replace(',', '.')), 0);
+  return Math.round(sum * 1e8) / 1e8; // drop float noise (0.1+0.2)
+}
+
 export function showInputError(inputElement, message, suggestedValue = null) {
   // Remove any existing error message
   hideInputError(inputElement);
