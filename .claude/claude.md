@@ -10,7 +10,7 @@ No framework, no bundler, no backend. All data stays in `localStorage`.
 
 ## Architecture
 
-Vanilla ES modules loaded directly by `index.html`. External dependencies (Chart.js) come from CDN. No `npm install` or build step.
+Vanilla ES modules loaded directly by `index.html`. No external JS dependencies. No `npm install` or build step.
 
 ### Module Responsibilities
 
@@ -20,7 +20,8 @@ Vanilla ES modules loaded directly by `index.html`. External dependencies (Chart
 | `scripts/state.js` | Single source of truth for all portfolio data; persists to `localStorage` |
 | `scripts/setupPage.js` | Step 1 UI — target allocation sliders/inputs |
 | `scripts/holdingsPage.js` | Step 2 UI — current shares and manual price inputs |
-| `scripts/resultsPage.js` | Step 3 UI — charts, investment settings, trade table |
+| `scripts/resultsPage.js` | Step 3 UI — investment settings, trade table |
+| `scripts/allocationTable.js` | Step 3 "current vs. target" table — grouping by risk class / category, collapsing (preference in `localStorage` key `etf_reb_view`) |
 | `scripts/optimizer.js` | Pure rebalancing algorithm — takes state + prices, returns trades |
 | `scripts/pricingService.js` | Fetches ETF/stock prices (onvista; Yahoo via allorigins as fallback) and crypto (Binance); 24h localStorage cache |
 | `scripts/portfolioBar.js` | Multi-portfolio tab strip (up to 5 portfolios) |

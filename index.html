@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ETF Portfolio Rebalancer</title>
 <link rel="stylesheet" href="styles/main.css">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
 <div class="shell">
@@ -120,16 +119,17 @@
   </div>
   <div class="metrics" id="sm"></div>
   <div class="card">
-    <div class="ct">Allocation: current vs. target</div>
+    <div class="chead">
+      <div class="ct">Allocation: current vs. target</div>
+      <div class="switches">
+        <label class="switch"><input type="checkbox" role="switch" id="group-risk"><span>Group by risk class</span></label>
+        <label class="switch"><input type="checkbox" role="switch" id="group-category" checked><span>Group by category</span></label>
+      </div>
+    </div>
     <div style="overflow-x:auto">
       <table class="tbl"><thead><tr>
-        <th>Asset</th><th class="hs">Category</th><th>Price</th><th>Current %</th><th>Target %</th><th>Drift</th><th class="hs">Bar</th>
+        <th>Asset</th><th class="num">Current</th><th class="num hs">Target</th><th class="num">Difference</th><th class="dvh"><span>&larr; under</span><span>over &rarr;</span></th>
       </tr></thead><tbody id="ab"></tbody></table>
-    </div>
-    <div class="cw"><canvas id="ac"></canvas></div>
-    <div class="leg">
-      <span><span class="ld" style="background:#9FE1CB"></span>Current %</span>
-      <span><span class="ld" style="background:#1D9E75"></span>Target %</span>
     </div>
   </div>
   <div class="card">

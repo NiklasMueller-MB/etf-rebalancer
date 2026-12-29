@@ -11,7 +11,7 @@ A browser-based tool to calculate optimal buy/sell amounts for multi-asset ETF a
 - **3-step workflow** — define target allocations → enter current holdings → get rebalancing recommendations
 - **Live price fetching** — ETF and stock prices via onvista (EIX Hannover, gettex, Xetra; Yahoo Finance as fallback), crypto via Binance API
 - **Two investment modes** — one-time investment or monthly savings plan
-- **Drift visualization** — Chart.js bar charts comparing current vs. target allocation
+- **Drift visualization** — EUR volume and under/over bars per position and category
 - **Trade recommendations** — suggested buy/sell amounts with limit prices based on 3-day averages
 - **Multi-portfolio support** — up to 5 independent portfolios with tabs
 - **Import / Export** — full portfolio snapshots as JSON (includes price cache)
@@ -24,7 +24,6 @@ A browser-based tool to calculate optimal buy/sell amounts for multi-asset ETF a
 | Layer | Technology |
 |---|---|
 | Language | Vanilla HTML / CSS / ES Modules (no framework) |
-| Charts | [Chart.js](https://www.chartjs.org/) via CDN |
 | Analytics | [PostHog](https://posthog.com/) via CDN (consent-gated) |
 | Hosting | GitHub Pages |
 | CI/CD | GitHub Actions |
@@ -71,7 +70,7 @@ etf-rebalancer/
 │   ├── state.js            # All portfolio state; reads/writes localStorage
 │   ├── setupPage.js        # Step 1: target allocation editor
 │   ├── holdingsPage.js     # Step 2: current holdings input
-│   ├── resultsPage.js      # Step 3: comparison charts + trade output
+│   ├── resultsPage.js      # Step 3: allocation table + trade output
 │   ├── optimizer.js        # Pure rebalancing algorithm (no side effects)
 │   ├── pricingService.js   # Price fetching — onvista + Binance + cache
 │   ├── portfolioBar.js     # Multi-portfolio tab UI

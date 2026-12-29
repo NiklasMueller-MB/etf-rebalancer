@@ -1,8 +1,8 @@
 import { byId, setHTML, escHtml } from './dom.js';
 import { getActivePortfolio, updateActivePortfolio } from './state.js';
 import { validateAndParseNumber, showInputError, hideInputError } from './validation.js';
+import { renderAllocationTable } from './allocationTable.js';
 
-let chartInstance = null;
 let lastPriceData = null;
 
 function f(n) {
@@ -17,7 +17,6 @@ export function renderComparisonOnly(portfolio, priceData) {
   const { manualPrices, h } = portfolio;
   const etfs = portfolio.riskyOnly ? portfolio.etfs.filter(e => !e.rf) : portfolio.etfs;
   const pr = priceData.pricesById;
-  const cu = priceData.currenciesById;
   
   // Calculate current values
   const ist = etfs.map(e => (h[e.id] || 0) * (pr[e.id] || 0));
@@ -47,102 +46,13 @@ export function renderComparisonOnly(portfolio, priceData) {
   );
 
   const ord = [...etfs.filter(e => !e.rf), ...etfs.filter(e => e.rf)];
-  const rows = ord
-    .map(e => {
-      const i = etfs.indexOf(e);
-      const cur = tot > 0 ? (ist[i] / tot) * 100 : 0;
-      const tgt = ft > 0 ? sol[i] / ft * 100 : 0;
-      const dr = cur - tgt;
-      const db =
-        Math.abs(dr) < 0.5
-          ? `<span class="badge bx">${dr.toFixed(1)}%</span>`
-          : dr > 0
-          ? `<span class="badge ba">+${dr.toFixed(1)}%</span>`
-          : `<span class="badge bb">${dr.toFixed(1)}%</span>`;
-      const bc = dr > 2 ? '#EF9F27' : dr < -2 ? '#378ADD' : '#1D9E75';
-      const bw = Math.min(100, (Math.abs(dr) / 20) * 100);
-      const price = pr[e.id];
-      const priceStr = e.rf && !e.ticker ? '—' : (price && !isNaN(price) ? `${price.toFixed(2)} ${cu[e.id] || ''}` : '—');
-      return `<tr><td style="font-weight:500">${escHtml(e.name)}</td><td class="hs"><span class="cat">${
-        escHtml(e.cat || '')
-      }</span></td><td class="mono">${priceStr}</td><td>${cur.toFixed(
-        1
-      )}%</td><td>${tgt.toFixed(1)}%</td><td>${db}</td><td class="hs"><div class="bw"><div class="bf" style="width:${bw}%;background:${bc}"></div></div></td></tr>`;
-    })
-    .join('');
-  setHTML('ab', rows);
+  renderAllocationTable(ord, etfs, ist, tot, sol, ft, pr);
 
   // Clear trades table and hide trades card
   setHTML('actb', '');
   const tradesCard = document.getElementById('trades-card');
   if (tradesCard) {
     tradesCard.style.display = 'none';
-  }
-
-  // Render chart with a small delay to ensure canvas is ready
-  setTimeout(() => {
-    renderChart(ord, etfs, ist, tot, sol, ft);
-  }, 100);
-}
-
-function renderChart(ord, etfs, ist, tot, sol, ft) {
-  if (chartInstance) {
-    chartInstance.destroy();
-    chartInstance = null;
-  }
-  const ce = ord.filter((_, j) => {
-    const i = etfs.indexOf(ord[j]);
-    return ist[i] > 1 || sol[i] > 1;
-  });
-  const ctx = byId('ac');
-  if (ctx && window.Chart) {
-    chartInstance = new window.Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: ce.map(e =>
-          e.name
-            .replace('iShares', 'iSh.')
-            .replace('Xtrackers', 'Xtr.')
-            .split(' ')
-            .slice(0, 4)
-            .join(' ')
-        ),
-        datasets: [
-          {
-            label: 'Current %',
-            data: ce.map(e => {
-              const i = etfs.indexOf(e);
-              return tot > 0 ? +((ist[i] / tot * 100).toFixed(2)) : 0;
-            }),
-            backgroundColor: '#9FE1CB',
-            borderRadius: 3
-          },
-          {
-            label: 'Target %',
-            data: ce.map(e => {
-              const i = etfs.indexOf(e);
-              return ft > 0 ? +((sol[i] / ft * 100).toFixed(2)) : 0;
-            }),
-            backgroundColor: '#1D9E75',
-            borderRadius: 3
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { ticks: { font: { size: 10 }, maxRotation: 40 } },
-          y: {
-            ticks: {
-              callback: v => v + '%',
-              font: { size: 11 }
-            }
-          }
-        }
-      }
-    });
   }
 }
 
@@ -171,89 +81,7 @@ export function renderResultsPage(data) {
   );
 
   const ord = [...etfs.filter(e => !e.rf), ...etfs.filter(e => e.rf)];
-  const rows = ord
-    .map(e => {
-      const i = etfs.indexOf(e);
-      const cur = tot > 0 ? (ist[i] / tot) * 100 : 0;
-      const tgt = ft > 0 ? sol[i] / ft * 100 : 0;
-      const dr = cur - tgt;
-      const db =
-        Math.abs(dr) < 0.5
-          ? `<span class="badge bx">${dr.toFixed(1)}%</span>`
-          : dr > 0
-          ? `<span class="badge ba">+${dr.toFixed(1)}%</span>`
-          : `<span class="badge bb">${dr.toFixed(1)}%</span>`;
-      const bc = dr > 2 ? '#EF9F27' : dr < -2 ? '#378ADD' : '#1D9E75';
-      const bw = Math.min(100, (Math.abs(dr) / 20) * 100);
-      const price = pr[e.id];
-      const priceStr = e.rf && !e.ticker ? '—' : (price && !isNaN(price) ? `${price.toFixed(2)} ${cu[e.id] || ''}` : '—');
-      return `<tr><td style="font-weight:500">${escHtml(e.name)}</td><td class="hs"><span class="cat">${
-        escHtml(e.cat || '')
-      }</span></td><td class="mono">${priceStr}</td><td>${cur.toFixed(
-        1
-      )}%</td><td>${tgt.toFixed(1)}%</td><td>${db}</td><td class="hs"><div class="bw"><div class="bf" style="width:${bw}%;background:${bc}"></div></div></td></tr>`;
-    })
-    .join('');
-  setHTML('ab', rows);
-
-  if (chartInstance) {
-    chartInstance.destroy();
-    chartInstance = null;
-  }
-  const ce = ord.filter((_, j) => {
-    const i = etfs.indexOf(ord[j]);
-    return ist[i] > 1 || sol[i] > 1;
-  });
-  const ctx = byId('ac');
-  if (ctx && window.Chart) {
-    chartInstance = new window.Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: ce.map(e =>
-          e.name
-            .replace('iShares', 'iSh.')
-            .replace('Xtrackers', 'Xtr.')
-            .split(' ')
-            .slice(0, 4)
-            .join(' ')
-        ),
-        datasets: [
-          {
-            label: 'Current %',
-            data: ce.map(e => {
-              const i = etfs.indexOf(e);
-              return tot > 0 ? +((ist[i] / tot * 100).toFixed(2)) : 0;
-            }),
-            backgroundColor: '#9FE1CB',
-            borderRadius: 3
-          },
-          {
-            label: 'Target %',
-            data: ce.map(e => {
-              const i = etfs.indexOf(e);
-              return ft > 0 ? +((sol[i] / ft * 100).toFixed(2)) : 0;
-            }),
-            backgroundColor: '#1D9E75',
-            borderRadius: 3
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { ticks: { font: { size: 10 }, maxRotation: 40 } },
-          y: {
-            ticks: {
-              callback: v => v + '%',
-              font: { size: 11 }
-            }
-          }
-        }
-      }
-    });
-  }
+  renderAllocationTable(ord, etfs, ist, tot, sol, ft, pr);
 
   const att = byId('att');
   if (att) {

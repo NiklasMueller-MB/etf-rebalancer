@@ -7,6 +7,7 @@ import { optimizeAllocation } from './optimizer.js';
 import { renderResultsPage, renderComparisonOnly, initInvestmentSettings, renderInvestmentSettings } from './resultsPage.js';
 import { initPortfolioBar, renderPortfolioBar } from './portfolioBar.js';
 import { initImportExport } from './importExport.js';
+import { initAllocationTable } from './allocationTable.js';
 import { initTableSort } from './tableSort.js';
 import { validateAndParseNumber } from './validation.js';
 
@@ -222,6 +223,7 @@ function init() {
   initImportExport();
   initNav();
   initInvestmentSettings();
+  initAllocationTable();
   renderPortfolioBar();
   goToSetup();
 }
