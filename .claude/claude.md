@@ -10,7 +10,7 @@ No framework, no bundler, no backend. All data stays in `localStorage`.
 
 ## Architecture
 
-Vanilla ES modules loaded directly by `index.html`. All external dependencies (Chart.js, PostHog) come from CDN. No `npm install` or build step.
+Vanilla ES modules loaded directly by `index.html`. External dependencies (Chart.js) come from CDN. No `npm install` or build step.
 
 ### Module Responsibilities
 
@@ -25,10 +25,6 @@ Vanilla ES modules loaded directly by `index.html`. All external dependencies (C
 | `scripts/pricingService.js` | Fetches ETF/stock prices (onvista; Yahoo via allorigins as fallback) and crypto (Binance); 24h localStorage cache |
 | `scripts/portfolioBar.js` | Multi-portfolio tab strip (up to 5 portfolios) |
 | `scripts/importExport.js` | JSON import/export of full portfolio snapshots |
-| `scripts/analytics.js` | PostHog wrapper — all tracking goes through here, consent-aware |
-| `scripts/basicAnalytics.js` | Lightweight tracking that works without full analytics consent |
-| `scripts/consent.js` | Consent banner display and storage |
-| `scripts/settingsModal.js` | Privacy settings modal |
 | `scripts/validation.js` | Shared input validation helpers |
 | `scripts/dom.js` | DOM utility functions (`byId`, `setHTML`, `showPage`, etc.) |
 
@@ -49,28 +45,23 @@ Linear 3-step flow: `setupPage` → `holdingsPage` → `resultsPage`. Navigation
 `optimizer.js` is pure — no DOM access, no fetch calls. Input: portfolio state + price data object. Output: `{ trades: [...], ... }`. Keep it that way; test it in isolation.
 
 ### Analytics
-Never call PostHog directly. All tracking goes through `analytics.js` (`trackEvent`, `trackFunnel`, `trackError`, `trackPageView`). Analytics only initializes when the user has given enhanced consent.
+`Main` contains no analytics or consent code. That work (PostHog, consent banner, settings modal) lives on the branch `wip/analytics-consent`.
 
 ---
 
 ## Conventions
 
-- **No build step** — edits to source files are immediately reflected after deploy; pushing to `main` triggers GitHub Actions
+- **No build step** — edits to source files are immediately reflected after deploy; pushing to `Main` publishes to GitHub Pages
 - **CSS variables** for all colors and spacing — defined in `styles/main.css`; light/dark mode is handled via `[data-theme]` attribute on `<html>`
-- **All prices in EUR** — conversion from USD is handled in `pricingService.js` where needed
+- **All prices in EUR** — `pricingService.js` only accepts EUR quotes (no currency conversion)
 - **IDs over classes** for JS hooks — `byId('...')` is the standard DOM accessor; class selectors are for styling only
-- **No `console.log` in production** — errors go to `trackError()`; debug logging should be removed before committing
+- **No `console.log` in production** — debug logging should be removed before committing
 
 ---
 
 ## Deployment
 
-GitHub Actions workflow (`.github/workflows/`) handles deployment:
-1. Injects the PostHog API key from the `POSTHOG_KEY` Actions secret into `index.html` at deploy time via `sed`
-2. Uploads the full repo root as a GitHub Pages artifact
-3. Deploys to `https://niklasmuller-mb.github.io/etf-rebalancer/`
-
-**Never hardcode the PostHog key in source.** The placeholder `POSTHOG_KEY_PLACEHOLDER` in `index.html` is intentional.
+GitHub Pages publishes the `Main` branch directly; there is no workflow file on `Main`. A push goes live within a few minutes at `https://niklasmueller-mb.github.io/etf-rebalancer/`.
 
 ---
 
