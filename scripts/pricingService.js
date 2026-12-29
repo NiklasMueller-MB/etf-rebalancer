@@ -1,18 +1,16 @@
 // ---------------------------------------------------------------------------
 // pricingService.js
 //
-// Strategy — three independent data sources tried in order per ticker:
-//
-//  1. Yahoo Finance v8 chart via query2 subdomain (different rate-limit pool)
-//     wrapped in allorigins (still works for query2, blocked less than query1).
-//  2. Open-source yahoo-finance2-compatible REST mirror at
-//     https://yfapi.net  (free tier, no key needed for basic quotes).
-//  3. Yahoo Finance 30-day price history via corsproxy.io as final fallback.
+// ETF / stock prices:
+//  1. onvista (CORS-enabled, no key, unofficial API, delayed quotes).
+//     Venue priority: Hannover (European Investor Exchange) → gettex → Xetra.
+//     EUR quotes only.
+//  2. Yahoo Finance via allorigins as a fallback (EUR quotes only).
 //
 // Crypto (Binance) is direct — Binance has open CORS headers.
 // ---------------------------------------------------------------------------
 
-const T = 20_000; // global timeout ms
+const T = 8_000; // request timeout ms
 const PRICE_CACHE_KEY = 'etf_reb_price_cache';
 const CACHE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
 
@@ -98,73 +96,107 @@ async function getJson(url, options = {}) {
   return r.json();
 }
 
-// ── Source 1 & 2 : Yahoo Finance v8/chart via two proxy paths ───────────────
-// query2 is Yahoo's secondary CDN — often succeeds when query1 is throttled.
-function buildChartUrl(subdomain, ticker) {
-  return (
-    `https://${subdomain}.finance.yahoo.com/v8/finance/chart/` +
-    `${encodeURIComponent(ticker)}?interval=1d&range=14d&includePrePost=false`
-  );
+// ── onvista ─────────────────────────────────────────────────────────────────
+const ONVISTA = 'https://api.onvista.de/api/v1/instruments';
+const VENUES = [
+  { code: 'HAN', name: 'EIX Hannover' },
+  { code: 'TRO', name: 'gettex' },
+  { code: 'GER', name: 'Xetra' },
+];
+const MAX_QUOTE_AGE_MS = 5 * 24 * 60 * 60 * 1000; // covers long weekends
+const MAX_SPREAD = 0.02;
+const RETRY_DELAY_MS = 1500;
+const CONCURRENCY = 3; // onvista answers bursts with HTTP 429
+
+// Yahoo tickers whose symbol differs from the German exchange symbol
+const TICKER_ISIN = {
+  'IFSW.MI': 'IE00BZ0PKT83',
+  'WSML.L':  'IE00BF4RFH31',
+  'XESC.MU': 'LU0380865021',
+  'EMIM.AS': 'IE00BKM4GZ66',
+  'MA13.PA': 'LU1829219556',
+};
+
+const ISIN_RE = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
+const WKN_RE  = /^[A-Z0-9]{6}$/;
+
+async function getOnvista(path) {
+  try {
+    return await getJson(`${ONVISTA}${path}`);
+  } catch {
+    // one retry: rate limit (429) or a transient network error
+    await new Promise(r => setTimeout(r, RETRY_DELAY_MS));
+    return getJson(`${ONVISTA}${path}`);
+  }
 }
 
+// Finds the instrument for an ISIN, WKN or exchange symbol. Only exact matches
+// count: onvista's search is fuzzy and would otherwise return other securities.
+async function resolveInstrument(ticker, isin) {
+  const t = ticker.trim().toUpperCase();
+  let field = 'symbol';
+  let value = t.split('.')[0];
+
+  if (ISIN_RE.test(t))                  { field = 'isin'; value = t; }
+  else if (TICKER_ISIN[t])              { field = 'isin'; value = TICKER_ISIN[t]; }
+  else if (isin && ISIN_RE.test(isin))  { field = 'isin'; value = isin; }
+  else if (WKN_RE.test(t) && /\d/.test(t)) { field = 'wkn'; }
+
+  const key = `instrument:${field}:${value}`;
+  const known = getPriceCache()[key];
+  if (known) return known.data; // identifiers do not change, so no expiry
+
+  const data = await getOnvista(`/search/facet?perType=5&searchValue=${encodeURIComponent(value)}`);
+  const hit = (data.facets || [])
+    .flatMap(f => f.results || [])
+    .find(r => r[field] === value && r.isin && (r.entityType === 'FUND' || r.entityType === 'STOCK'));
+  if (!hit) throw new Error(`onvista: no exact match for ${value}`);
+
+  const instrument = { isin: hit.isin, type: hit.entityType };
+  setCachedPrice('instrument', `${field}:${value}`, instrument);
+  return instrument;
+}
+
+function isFresh(datetime) {
+  return Date.now() - Date.parse(datetime) < MAX_QUOTE_AGE_MS;
+}
+
+function venuePrice(q) {
+  const { bid, ask, last } = q;
+  if (bid > 0 && ask >= bid && (ask - bid) / bid <= MAX_SPREAD && isFresh(q.datetimeBid)) {
+    return Math.round((bid + ask) / 2 * 10_000) / 10_000;
+  }
+  return last > 0 && isFresh(q.datetimeLast) ? last : null;
+}
+
+async function fetchViaOnvista(ticker, isin) {
+  const inst = await resolveInstrument(ticker, isin);
+  const data = await getOnvista(`/${inst.type}/ISIN:${inst.isin}/snapshot`);
+  const quotes = data.quoteList?.list || [];
+
+  for (const venue of VENUES) {
+    const q = quotes.find(x => x.market?.codeExchange === venue.code && x.isoCurrency === 'EUR');
+    const price = q ? venuePrice(q) : null;
+    if (price === null) continue;
+    return {
+      price,
+      avgHigh: q.high > price ? q.high : price, // day's high on that venue
+      avgLow: q.low > 0 && q.low < price ? q.low : price,
+      currency: 'EUR',
+      venue: venue.name,
+    };
+  }
+  throw new Error('onvista: no current EUR quote on EIX, gettex or Xetra');
+}
+
+// ── Fallback: Yahoo Finance v8/chart via allorigins ─────────────────────────
 async function fetchViaAllorigins(ticker) {
-  const target = buildChartUrl('query2', ticker);
-  const url = `https://api.allorigins.win/get?url=${encodeURIComponent(target)}`;
-  const o = await getJson(url);
+  const target =
+    `https://query2.finance.yahoo.com/v8/finance/chart/` +
+    `${encodeURIComponent(ticker)}?interval=1d&range=14d&includePrePost=false`;
+  const o = await getJson(`https://api.allorigins.win/get?url=${encodeURIComponent(target)}`);
   if (!o.contents) throw new Error('allorigins: empty contents');
   return JSON.parse(o.contents);
-}
-
-async function fetchViaCorsproxy(ticker) {
-  const target = buildChartUrl('query1', ticker);
-  const url = `https://corsproxy.io/?${encodeURIComponent(target)}`;
-  return getJson(url, { headers: { 'x-requested-with': 'XMLHttpRequest' } });
-}
-
-// ── Source 3 : yfapi.net — a public Yahoo-Finance wrapper API ───────────────
-// Returns { price, currency } with no OHLC history, so avgHigh/Low = price.
-async function fetchViaYfapi(ticker) {
-  const url =
-    `https://yfapi.net/v6/finance/quote?symbols=${encodeURIComponent(ticker)}`;
-  const data = await getJson(url, {
-    headers: { accept: 'application/json' }
-  });
-  const q = data?.quoteResponse?.result?.[0];
-  if (!q) throw new Error(`yfapi: no result for ${ticker}`);
-  const p = q.regularMarketPrice;
-  if (p == null) throw new Error(`yfapi: no regularMarketPrice for ${ticker}`);
-  return { synthetic: true, price: p, currency: q.currency || 'EUR' };
-}
-
-// ── Source 4 : 30-day price history fallback ─────────────────────────────────
-// Fetches 30-day history directly and uses the last close price as final fallback
-async function fetchVia30DayHistory(ticker) {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=30d&includePrePost=false`;
-  const data = await getJson(url);
-  
-  if (data?.chart?.error) {
-    throw new Error(data.chart.error.description || 'Yahoo 30-day chart error');
-  }
-  
-  const res = data?.chart?.result?.[0];
-  if (!res) throw new Error(`no 30-day chart result for ${ticker}`);
-  
-  const q = res.indicators.quote[0];
-  const close = q.close.filter(x => x != null);
-  
-  if (!close.length) throw new Error('no close prices in 30-day history');
-  
-  // Use the last close price
-  const lastClose = close[close.length - 1];
-  
-  // For 30-day fallback, we can't provide reliable avgHigh/Low, so use the close price
-  return { 
-    synthetic: true, 
-    price: lastClose, 
-    avgHigh: lastClose, 
-    avgLow: lastClose, 
-    currency: res.meta.currency || 'EUR' 
-  };
 }
 
 // ── Parse Yahoo v8/chart response ───────────────────────────────────────────
@@ -185,39 +217,28 @@ function parseChart(data, ticker) {
   let aL   = l3.length ? l3.reduce((a, v) => a + v, 0) / l3.length : p;
   if (aL > p) aL = p;
   if (aH < p) aH = p;
-  return { price: p, avgHigh: aH, avgLow: aL, currency: res.meta.currency || 'EUR' };
+  if (res.meta.currency !== 'EUR') throw new Error(`Yahoo quotes ${ticker} in ${res.meta.currency}, not EUR`);
+  return { price: p, avgHigh: aH, avgLow: aL, currency: 'EUR', venue: 'Yahoo' };
 }
 
-// ── Main Yahoo fetch: try sources sequentially, stop at first success ────────
-export async function fetchYahooPrice(ticker) {
-  // Check cache first
-  const cached = getCachedPrice('yahoo', ticker);
-  if (cached) {
-    return cached;
-  }
+// ── Main ETF / stock fetch ──────────────────────────────────────────────────
+export async function fetchMarketPrice(ticker, isin) {
+  const cacheId = `${ticker}|${isin || ''}`;
+  const cached = getCachedPrice('market', cacheId);
+  if (cached) return cached;
 
-  const sources = [
-    { name: 'allorigins+query2', fn: () => fetchViaAllorigins(ticker).then(d => parseChart(d, ticker)) },
-    { name: 'yfapi',             fn: async () => {
-        const d = await fetchViaYfapi(ticker);
-        // yfapi has no OHLC — avgHigh/Low equal price (no limit-price suggestion)
-        return { price: d.price, avgHigh: d.price, avgLow: d.price, currency: d.currency };
-      }
-    },
-    { name: '30day-history',     fn: () => fetchVia30DayHistory(ticker) },
-  ];
-
-  const errors = [];
-  for (const src of sources) {
+  let result;
+  try {
+    result = await fetchViaOnvista(ticker, isin);
+  } catch (primary) {
     try {
-      const result = await src.fn();
-      setCachedPrice('yahoo', ticker, result);
-      return result;
-    } catch (e) {
-      errors.push(`[${src.name}] ${e.message}`);
+      result = parseChart(await fetchViaAllorigins(ticker), ticker);
+    } catch (fallback) {
+      throw new Error(`[onvista] ${primary.message} · [yahoo] ${fallback.message}`);
     }
   }
-  throw new Error(errors.join(' · '));
+  setCachedPrice('market', cacheId, result);
+  return result;
 }
 
 // ── Binance — direct, no proxy needed ───────────────────────────────────────
@@ -266,32 +287,36 @@ export async function fetchAllPrices(etfs) {
   const infoLines      = [];
   const failedFetches  = [];
 
-  for (const e of etfs) {
-    if (!e.ticker && e.rf) {
-      pricesById[e.id]     = 1;
-      hiById[e.id]         = 1;
-      loById[e.id]         = 1;
-      currenciesById[e.id] = 'EUR';
-      infoLines.push(`${e.name}: cash (€1.00)`);
-      continue;
+  const queue = [...etfs];
+  const worker = async () => {
+    for (let e = queue.shift(); e; e = queue.shift()) {
+      if (!e.ticker && e.rf) {
+        pricesById[e.id]     = 1;
+        hiById[e.id]         = 1;
+        loById[e.id]         = 1;
+        currenciesById[e.id] = 'EUR';
+        infoLines.push(`${e.name}: cash (€1.00)`);
+        continue;
+      }
+      try {
+        const r = e.cr
+          ? await fetchBinancePrice(e.ticker)
+          : await fetchMarketPrice(e.ticker, e.isin);
+        pricesById[e.id]     = r.price;
+        hiById[e.id]         = r.avgHigh;
+        loById[e.id]         = r.avgLow;
+        currenciesById[e.id] = r.currency;
+        infoLines.push(
+          `${e.name} (${e.ticker}): €${r.price.toFixed(2)}${r.venue ? ` ${r.venue}` : ''}` +
+          ` · buy ≤€${r.avgLow.toFixed(2)} · sell ≥€${r.avgHigh.toFixed(2)}`
+        );
+      } catch (err) {
+        // collect and continue with the other assets
+        failedFetches.push({ etf: e, error: err.message });
+      }
     }
-    try {
-      const r = e.cr
-        ? await fetchBinancePrice(e.ticker)
-        : await fetchYahooPrice(e.ticker);
-      pricesById[e.id]     = r.price;
-      hiById[e.id]         = r.avgHigh;
-      loById[e.id]         = r.avgLow;
-      currenciesById[e.id] = r.currency;
-      infoLines.push(
-        `${e.name} (${e.ticker}): €${r.price.toFixed(2)} ${r.currency}` +
-        ` · buy ≤€${r.avgLow.toFixed(2)} · sell ≥€${r.avgHigh.toFixed(2)}`
-      );
-    } catch (err) {
-      failedFetches.push({ etf: e, error: err.message });
-      // Don't throw error immediately, continue fetching others
-    }
-  }
+  };
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
   // If there are failed fetches, throw an error with details
   if (failedFetches.length > 0) {

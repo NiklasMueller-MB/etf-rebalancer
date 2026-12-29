@@ -9,7 +9,7 @@ A browser-based tool to calculate optimal buy/sell amounts for multi-asset ETF a
 ## Features
 
 - **3-step workflow** — define target allocations → enter current holdings → get rebalancing recommendations
-- **Live price fetching** — ETF prices via Yahoo Finance (with CORS fallback mirrors), crypto via Binance API
+- **Live price fetching** — ETF and stock prices via onvista (EIX Hannover, gettex, Xetra; Yahoo Finance as fallback), crypto via Binance API
 - **Two investment modes** — one-time investment or monthly savings plan
 - **Drift visualization** — Chart.js bar charts comparing current vs. target allocation
 - **Trade recommendations** — suggested buy/sell amounts with limit prices based on 3-day averages
@@ -73,7 +73,7 @@ etf-rebalancer/
 │   ├── holdingsPage.js     # Step 2: current holdings input
 │   ├── resultsPage.js      # Step 3: comparison charts + trade output
 │   ├── optimizer.js        # Pure rebalancing algorithm (no side effects)
-│   ├── pricingService.js   # Price fetching — Yahoo Finance + Binance + cache
+│   ├── pricingService.js   # Price fetching — onvista + Binance + cache
 │   ├── portfolioBar.js     # Multi-portfolio tab UI
 │   ├── importExport.js     # Portfolio JSON import / export
 │   ├── analytics.js        # PostHog wrapper (consent-aware)
@@ -97,7 +97,7 @@ etf-rebalancer/
 
 - All portfolio data is stored exclusively in your browser's `localStorage`
 - No personal or financial data is sent to any server
-- Price data is fetched directly from Yahoo Finance / Binance by your browser
+- Price data is fetched by your browser from onvista / Binance (fallback: Yahoo Finance via allorigins)
 - Analytics are optional and consent-gated; see the consent banner on first visit
 
 ---

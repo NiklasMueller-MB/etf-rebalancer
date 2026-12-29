@@ -75,7 +75,7 @@ async function buildPriceData(portfolio) {
   });
 
   const etfsWithHoldings = portfolio.etfs.filter(e =>
-    e.ticker && !e.rf && !portfolio.manualPrices[e.id] && (portfolio.h[e.id] || 0) > 0
+    e.ticker && !portfolio.manualPrices[e.id] && (portfolio.h[e.id] || 0) > 0
   );
 
   if (etfsWithHoldings.length > 0) {
@@ -92,7 +92,7 @@ async function buildPriceData(portfolio) {
   }
 
   portfolio.etfs.forEach(e => {
-    if (e.ticker && !e.rf && priceData.pricesById[e.id] === undefined) {
+    if (e.ticker && priceData.pricesById[e.id] === undefined) {
       priceData.pricesById[e.id] = 0;
       priceData.hiById[e.id] = 0;
       priceData.loById[e.id] = 0;

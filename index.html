@@ -9,7 +9,7 @@
 </head>
 <body>
 <div class="shell">
-<div class="hd"><h1>ETF Portfolio Rebalancer</h1><p>Live prices · Yahoo Finance &amp; Binance · Data stored only in your browser</p></div>
+<div class="hd"><h1>ETF Portfolio Rebalancer</h1><p>Prices · onvista &amp; Binance · Data stored only in your browser</p></div>
 <div class="pbar">
   <div class="pbar-label">Portfolios</div>
   <div class="ptabs" id="ptabs"></div>
@@ -39,7 +39,7 @@
   </div>
   <div class="card">
     <div class="ct">Risky assets — targets within risky bucket (must sum to 100%)</div>
-    <p style="font-size:12px;color:var(--text2);margin-bottom:12px">Crypto assets (BTC, ETH) use Binance EUR pairs. ETFs use Yahoo Finance tickers.</p>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:12px">Crypto assets (BTC, ETH) use Binance EUR pairs. For ETFs and stocks enter an ISIN, WKN or ticker (EIX, gettex or Xetra prices).</p>
     <div style="overflow-x:auto">
       <table class="tbl"><thead><tr>
         <th>Name</th><th>Ticker</th><th>Category</th><th>Target %</th><th title="Crypto: price via Binance">Crypto?</th><th></th>
@@ -63,7 +63,7 @@
     <div style="display:flex;flex-direction:column;gap:8px">
       <div style="display:flex;gap:8px;align-items:flex-start">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-        <span title="Your data are secure"><strong>Your data are secure</strong><br>All data stored only in <strong>your browser</strong> (localStorage). Nothing sent to any server. Prices fetched by your browser directly from Yahoo Finance and Binance.</span>
+        <span title="Your data are secure"><strong>Your data are secure</strong><br>All data stored only in <strong>your browser</strong> (localStorage). Nothing sent to any server. Prices fetched by your browser from onvista and Binance (fallback: Yahoo Finance via allorigins).</span>
       </div>
       <div style="display:flex;gap:8px;align-items:flex-start">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
@@ -97,7 +97,7 @@
     <div style="display:flex;flex-direction:column;gap:8px">
       <div style="display:flex;gap:8px;align-items:flex-start">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-        <span title="Your data are secure"><strong>Your data are secure</strong><br>All data stored only in <strong>your browser</strong> (localStorage). Nothing sent to any server. Prices fetched by your browser directly from Yahoo Finance and Binance.</span>
+        <span title="Your data are secure"><strong>Your data are secure</strong><br>All data stored only in <strong>your browser</strong> (localStorage). Nothing sent to any server. Prices fetched by your browser from onvista and Binance (fallback: Yahoo Finance via allorigins).</span>
       </div>
       <div style="display:flex;gap:8px;align-items:flex-start">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
@@ -173,7 +173,7 @@
         <th>Asset</th><th>Action</th><th>Amount (€)</th><th>Approx. units</th><th>Limit price</th>
       </tr></thead><tbody id="actb"></tbody></table>
     </div>
-    <div style="font-size:11px;color:var(--text3);margin-top:10px">Buy limit = avg 3-day low &nbsp;·&nbsp; Sell limit = avg 3-day high &nbsp;·&nbsp; Crypto: Binance, ETFs: Yahoo Finance</div>
+    <div style="font-size:11px;color:var(--text3);margin-top:10px">Buy limit = day's low &nbsp;·&nbsp; Sell limit = day's high (crypto: 3-day average) &nbsp;·&nbsp; Crypto: Binance, ETFs: onvista (delayed)</div>
   </div>
   <div class="card" style="background:var(--bg2)">
     <div class="ct">Price fetch details</div>
@@ -187,7 +187,7 @@
     <div style="display:flex;flex-direction:column;gap:8px">
       <div style="display:flex;gap:8px;align-items:flex-start">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-        <span title="Your data are secure"><strong>Your data are secure</strong><br>All data stored only in <strong>your browser</strong> (localStorage). Nothing sent to any server. Prices fetched by your browser directly from Yahoo Finance and Binance.</span>
+        <span title="Your data are secure"><strong>Your data are secure</strong><br>All data stored only in <strong>your browser</strong> (localStorage). Nothing sent to any server. Prices fetched by your browser from onvista and Binance (fallback: Yahoo Finance via allorigins).</span>
       </div>
       <div style="display:flex;gap:8px;align-items:flex-start">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>

@@ -22,7 +22,7 @@ Vanilla ES modules loaded directly by `index.html`. All external dependencies (C
 | `scripts/holdingsPage.js` | Step 2 UI — current shares and manual price inputs |
 | `scripts/resultsPage.js` | Step 3 UI — charts, investment settings, trade table |
 | `scripts/optimizer.js` | Pure rebalancing algorithm — takes state + prices, returns trades |
-| `scripts/pricingService.js` | Fetches ETF prices (Yahoo Finance + CORS mirrors) and crypto (Binance); 24h localStorage cache |
+| `scripts/pricingService.js` | Fetches ETF/stock prices (onvista; Yahoo via allorigins as fallback) and crypto (Binance); 24h localStorage cache |
 | `scripts/portfolioBar.js` | Multi-portfolio tab strip (up to 5 portfolios) |
 | `scripts/importExport.js` | JSON import/export of full portfolio snapshots |
 | `scripts/analytics.js` | PostHog wrapper — all tracking goes through here, consent-aware |
@@ -43,7 +43,7 @@ Vanilla ES modules loaded directly by `index.html`. All external dependencies (C
 Linear 3-step flow: `setupPage` → `holdingsPage` → `resultsPage`. Navigation is managed in `app.js` via `showPage(n)`. Each page has an `init*Page()` (runs once) and a `render*Page()` (runs on every visit).
 
 ### Pricing
-`pricingService.js` tries Yahoo Finance first (multiple CORS proxy mirrors as fallback), then Binance for crypto tickers. Results are cached in `localStorage` for 24 hours. Manual prices entered by the user bypass fetching entirely.
+`pricingService.js` uses onvista (venue priority: EIX Hannover → gettex → Xetra; EUR only; unofficial, rate-limited API) with Yahoo via allorigins as fallback, and Binance for crypto tickers. Onvista is searched by ISIN, WKN or symbol (exact matches only). Results are cached in `localStorage` for 24 hours. Manual prices entered by the user bypass fetching entirely.
 
 ### Optimizer
 `optimizer.js` is pure — no DOM access, no fetch calls. Input: portfolio state + price data object. Output: `{ trades: [...], ... }`. Keep it that way; test it in isolation.

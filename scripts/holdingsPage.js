@@ -71,7 +71,10 @@ async function fetchPrices(mode) {
   
   try {
     const state = getActivePortfolio();
-    const priceData = await fetchAllPrices(state.etfs);
+    const etfs = mode === 'all'
+      ? state.etfs
+      : state.etfs.filter(e => !state.manualPrices[e.id]);
+    const priceData = await fetchAllPrices(etfs);
     
     updateActivePortfolio(prev => {
       const updatedManualPrices = { ...prev.manualPrices };

@@ -93,6 +93,8 @@ function onTableInput(ev) {
       } else {
         value = target.value;
       }
+      // a stored ISIN belongs to the old ticker
+      if (field === 'ticker' && value !== e.ticker) return { ...e, ticker: value, isin: '' };
       return { ...e, [field]: value };
     });
     return { ...prev, etfs };
