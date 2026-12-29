@@ -26,6 +26,7 @@ Vanilla ES modules loaded directly by `index.html`. External dependencies (Chart
 | `scripts/portfolioBar.js` | Multi-portfolio tab strip (up to 5 portfolios) |
 | `scripts/importExport.js` | JSON import/export of full portfolio snapshots |
 | `scripts/validation.js` | Shared input validation helpers |
+| `scripts/tableSort.js` | Click-to-sort column headers for all `.tbl` tables (display only, not persisted) |
 | `scripts/dom.js` | DOM utility functions (`byId`, `setHTML`, `showPage`, etc.) |
 
 ---

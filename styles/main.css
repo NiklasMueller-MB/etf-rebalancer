@@ -22,6 +22,11 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans
 .tbl th{font-size:11px;color:var(--text3);font-weight:500;text-align:left;padding:0 6px 8px;border-bottom:.5px solid var(--b)}
 .tbl td{padding:7px 6px;border-bottom:.5px solid var(--b);vertical-align:middle}
 .tbl tr:last-child td{border-bottom:none}
+.tbl th.sortable{cursor:pointer;user-select:none;white-space:nowrap}
+.tbl th.sortable:hover,.tbl th[aria-sort]{color:var(--text)}
+.tbl th.sortable::after{content:'↕';margin-left:4px;opacity:.4}
+.tbl th[aria-sort=ascending]::after{content:'↑';opacity:1}
+.tbl th[aria-sort=descending]::after{content:'↓';opacity:1}
 input[type=text],input[type=number],select{background:var(--bg2);border:.5px solid var(--b2);border-radius:var(--rs);color:var(--text);font-size:13px;padding:6px 9px;outline:none;width:100%}
 input:focus,select:focus{border-color:var(--text2)}
 input[type=checkbox]{width:auto;accent-color:var(--text)}
