@@ -50,8 +50,10 @@ export function initPortfolioBar() {
   container.addEventListener('click', e => {
     const target = e.target;
     if (!(target instanceof HTMLElement)) return;
+    const actionEl = target.closest('[data-action]');
+    const action = actionEl ? actionEl.dataset.action : undefined;
 
-    if (target.dataset.action === 'add') {
+    if (action === 'add') {
       const state = getState();
       if (state.portfolios.length >= 5) {
         alert('You can have up to 5 portfolios.');
@@ -65,8 +67,8 @@ export function initPortfolioBar() {
       return;
     }
 
-    if (target.dataset.action === 'close') {
-      const tab = target.closest('.ptab');
+    if (action === 'close') {
+      const tab = actionEl.closest('.ptab');
       if (!tab) return;
       const id = tab.getAttribute('data-id');
       if (!id) return;
@@ -79,8 +81,8 @@ export function initPortfolioBar() {
       return;
     }
 
-    if (target.dataset.action === 'rename') {
-      const tab = target.closest('.ptab');
+    if (action === 'rename') {
+      const tab = actionEl.closest('.ptab');
       if (!tab) return;
       const id = tab.getAttribute('data-id');
       if (!id) return;
